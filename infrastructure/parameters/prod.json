@@ -1,0 +1,6 @@
+{
+  "Parameters": {
+    "EnvironmentName": "prod",
+    "AppOriginUrl": "https://main.winter-relief.amplifyapp.com"
+  }
+}

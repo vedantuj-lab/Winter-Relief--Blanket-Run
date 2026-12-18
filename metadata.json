@@ -1,0 +1,6 @@
+{
+  "name": "Winter Relief",
+  "description": "Coordinated winter-relief logistics platform connecting donors, NGOs, shelters, collection centres, and volunteers for verified donations, fair allocation, and reliable delivery.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

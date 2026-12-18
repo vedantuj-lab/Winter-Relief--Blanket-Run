@@ -1,0 +1,115 @@
+@import "tailwindcss";
+@import "maplibre-gl/dist/maplibre-gl.css";
+
+@layer base {
+  :root {
+    /* Green Family */
+    --wr-forest: #173D32;
+    --wr-emerald: #187B62;
+    --wr-sage: #829B82;
+    --wr-olive: #92905D;
+    --wr-mint: #D6E9DA;
+    --wr-moss: #526F58;
+
+    /* Red & Pink Family */
+    --wr-burgundy: #722F45;
+    --wr-wine: #54283B;
+    --wr-terracotta: #C87858;
+    --wr-coral: #DE786A;
+    --wr-dusty-rose: #C88E9B;
+    --wr-blush: #F0D8D9;
+    --wr-magenta: #AA477D;
+
+    /* Blue Family */
+    --wr-midnight: #263A59;
+    --wr-slate-blue: #536D91;
+    --wr-teal: #317C7B;
+    --wr-powder-blue: #D7E5EF;
+    --wr-ice-blue: #E7F0F4;
+
+    /* Purple Family */
+    --wr-plum: #654A61;
+    --wr-violet: #7856A6;
+    --wr-lavender: #C9B8E5;
+    --wr-lilac: #E9DFF1;
+
+    /* Orange & Yellow Family */
+    --wr-burnt-orange: #B95F35;
+    --wr-peach: #E7B49B;
+    --wr-mustard: #C49A38;
+    --wr-gold: #B99145;
+    --wr-champagne: #E9D8AF;
+
+    /* Brown Family */
+    --wr-walnut: #60483A;
+    --wr-cocoa: #80604C;
+    --wr-caramel: #B88758;
+    --wr-sand: #DCC7A7;
+
+    /* Neutral Family */
+    --wr-charcoal: #28312F;
+    --wr-graphite: #3E4544;
+    --wr-silver: #AEB5B3;
+    --wr-stone: #D9D0C2;
+    --wr-cream: #F1E9DA;
+    --wr-mist: #E9ECE5;
+
+    /* Legacy compatibility aliases */
+    --wr-amber: #C49A38;
+    --wr-rose: #C88E9B;
+  }
+
+  html {
+    font-family: 'Manrope', system-ui, -apple-system, sans-serif;
+    color: var(--wr-charcoal);
+    background-color: var(--wr-cream);
+    scroll-behavior: smooth;
+  }
+
+  .font-serif-display {
+    font-family: 'DM Serif Display', Georgia, serif;
+  }
+
+  .font-mono-data {
+    font-family: 'IBM Plex Mono', ui-monospace, monospace;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+
+  button:focus-visible,
+  a:focus-visible,
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible {
+    outline: 2px solid var(--wr-emerald);
+    outline-offset: 2px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Custom subtle scrollbars */
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+::-webkit-scrollbar-track {
+  background: #E9ECE5;
+}
+::-webkit-scrollbar-thumb {
+  background: #526F58;
+  border-radius: 4px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #173D32;
+}

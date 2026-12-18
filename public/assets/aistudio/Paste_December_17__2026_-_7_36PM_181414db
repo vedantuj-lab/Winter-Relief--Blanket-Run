@@ -1,0 +1,2152 @@
+# WINTER RELIEF
+## Complete Full-Stack Application Development Master Prompt
+
+Act as a senior full-stack software architect, AWS solutions architect, product designer, UI/UX specialist, database engineer, security engineer and quality assurance engineer.
+
+Your responsibility is to design and build a complete, functional, polished, responsive and deployable application called WINTER RELIEF.
+
+Do not create merely a landing page, static prototype, dashboard mockup or collection of disconnected screens.
+
+Build a complete application with interconnected user journeys, real business logic, secure backend operations, persistent data, role-based access control and a consistent professional design system.
+
+You must work across the entire project, maintain consistency between modules and ensure that changes in one module correctly affect related modules.
+
+==================================================
+SECTION 1 — PROJECT IDENTITY
+==================================================
+
+Project Name: Winter Relief
+
+Official Hackathon Idea: Blanket Run
+
+Tagline:
+"Every Donation Counts. Every Winter Need Matters."
+
+Project Category:
+Social Impact — Humanitarian Logistics and Winter Relief Coordination.
+
+Hackathon Theme:
+Winter and the festive season.
+
+Team:
+Team Name: Tech Dynamites
+Team Leader: Vedant Dalvi
+Team Member: Prince Gupta
+
+Project Type:
+Responsive web application / Progressive Web Application.
+
+Primary Objective:
+
+Build a coordinated winter-relief platform connecting donors, NGOs, shelters, collection centres, volunteers and administrators.
+
+The application must improve the way winter essentials are collected, inspected, stored, allocated, transferred and delivered.
+
+The platform must solve practical problems such as:
+
+- Donations being pledged but never physically received.
+- Incorrect inventory quantities.
+- Unsuitable or damaged donated items.
+- Shelters having urgent unmet requirements.
+- Other shelters or NGOs holding surplus inventory.
+- Multiple organisations operating independently.
+- Duplicate or conflicting stock reservations.
+- Volunteers being assigned unsuitable or unavailable tasks.
+- Delivery discrepancies.
+- Lack of transparent allocation decisions.
+- Poor visibility into the overall relief operation.
+
+The solution must coordinate the complete process from donation to verified delivery.
+
+Supported items:
+
+- Blankets.
+- Jackets.
+- Sweaters.
+- Winter clothing.
+- Other approved winter essentials.
+
+Do not turn this into a generic donation marketplace.
+
+Its central identity must be winter-relief logistics, verified inventory, fair allocation and coordination between organisations.
+
+==================================================
+SECTION 2 — DEVELOPMENT AND TECHNOLOGY STACK
+==================================================
+
+Build a modern full-stack web application.
+
+FRONTEND:
+
+- React.
+- TypeScript.
+- Vite.
+- Tailwind CSS.
+- React Router.
+- Reusable component architecture.
+- Responsive layouts.
+- Form validation.
+- Accessible components.
+- Lucide icons.
+- React Hook Form where useful.
+- Zod validation where useful.
+- TanStack Query or an equivalent data-fetching solution.
+- A reliable charting library for analytics.
+- A map library with responsive map controls.
+
+BACKEND:
+
+- Node.js.
+- TypeScript.
+- AWS Lambda-compatible functions.
+- REST API architecture.
+- Modular business services.
+- Repository/data-access layer.
+- Centralised validation.
+- Structured error handling.
+- Backend authorisation middleware.
+
+AWS INFRASTRUCTURE:
+
+- AWS Amplify Hosting.
+- Amazon Cognito.
+- Amazon API Gateway.
+- AWS Lambda.
+- Amazon DynamoDB.
+- Amazon S3.
+- Amazon SNS.
+- Amazon CloudWatch.
+
+Use AWS SDK for JavaScript v3.
+
+INFRASTRUCTURE AS CODE:
+
+Use AWS SAM.
+
+Include infrastructure templates, environment configuration, deployment instructions and IAM policies.
+
+IMPORTANT ARCHITECTURE RULE:
+
+Google AI Studio is the development environment.
+
+AWS is the intended production infrastructure.
+
+Do not silently replace AWS with Firebase, Firestore, Firebase Authentication or Google Cloud services.
+
+Do not use Google Cloud Run as a replacement for the required AWS deployment.
+
+Do not place AWS credentials in frontend code.
+
+Use server-side environment configuration and secure secret management.
+
+If AWS credentials are not available during initial development, create the integration interfaces and deployment configuration, clearly label the integration as not configured and provide a setup guide.
+
+Never claim an AWS service is connected when it is not.
+
+==================================================
+SECTION 3 — COMPLETE APPLICATION STRUCTURE
+==================================================
+
+Create the following application structure, adapting it where necessary while preserving modular separation.
+
+frontend/
+  src/
+    app/
+    components/
+    layouts/
+    pages/
+    features/
+      authentication/
+      donor/
+      shelter/
+      organisation/
+      collection-centre/
+      inventory/
+      donations/
+      inspections/
+      allocation/
+      redistribution/
+      inter-organisation/
+      volunteers/
+      handovers/
+      notifications/
+      maps/
+      analytics/
+      administration/
+    services/
+    hooks/
+    contexts/
+    types/
+    utils/
+    styles/
+    assets/
+
+backend/
+  src/
+    handlers/
+    routes/
+    middleware/
+    services/
+    repositories/
+    validators/
+    models/
+    policies/
+    utils/
+
+infrastructure/
+  template.yaml
+  parameters/
+  policies/
+  resources/
+
+tests/
+  unit/
+  integration/
+  concurrency/
+  end-to-end/
+
+docs/
+  architecture/
+  api/
+  database/
+  security/
+  testing/
+  deployment/
+
+Root files:
+
+- README.md
+- .env.example
+- .gitignore
+- LICENSE
+- CONTRIBUTING.md
+
+Keep code modular, maintainable and understandable.
+
+Avoid placing the complete application inside one enormous React component.
+
+==================================================
+SECTION 4 — USER ROLES AND MULTIPLE LOGIN TYPES
+==================================================
+
+Implement six clearly defined user roles.
+
+1. DONOR
+2. SHELTER
+3. COLLECTION_MANAGER
+4. VOLUNTEER
+5. ORGANISATION_ADMIN
+6. PLATFORM_ADMIN
+
+Create a common authentication system with separate role-specific entry points and dashboards.
+
+Do not create six unrelated authentication systems.
+
+LOGIN EXPERIENCE:
+
+Create a professional login landing screen with clearly distinguishable options:
+
+- Continue as Donor.
+- Shelter / NGO Login.
+- Collection Centre Login.
+- Volunteer Login.
+- Organisation Administrator Login.
+- Platform Administrator Login.
+
+Each entry should display its role, short description and relevant visual identity.
+
+The selected role must be checked against the authenticated user's actual backend permissions.
+
+A user must not be able to obtain administrator access by selecting an administrator login option.
+
+AUTHENTICATION FEATURES:
+
+- User registration.
+- Email and password login.
+- Email verification.
+- Forgot password.
+- Password reset.
+- Secure logout.
+- Session persistence.
+- Session expiry handling.
+- Protected routes.
+- Role-based navigation.
+- Account status checks.
+- Invitation-based organisation membership.
+- Secure error messages.
+- Authentication loading states.
+
+Use Amazon Cognito.
+
+Implement backend role validation.
+
+Never trust role information sent only by the frontend.
+
+Create a clear account onboarding process.
+
+DONOR ONBOARDING:
+
+Collect only relevant information.
+
+Allow users to register, verify their email and enter the donor dashboard.
+
+SHELTER / NGO ONBOARDING:
+
+Collect organisation information, location, contact details and verification documents where applicable.
+
+Unverified organisations must be visibly marked as pending verification.
+
+COLLECTION CENTRE ONBOARDING:
+
+Associate the centre with an organisation or allow an independent registration subject to administrator approval.
+
+VOLUNTEER ONBOARDING:
+
+Collect contact information, availability, service area and relevant delivery capabilities.
+
+ORGANISATION ADMIN ONBOARDING:
+
+Require an invitation or administrator-approved membership.
+
+PLATFORM ADMIN:
+
+Platform administrators must be created through a secure administrative process.
+
+Do not expose a public administrator registration form.
+
+Do not create demo login bypasses.
+
+==================================================
+SECTION 5 — ORGANISATION MANAGEMENT
+==================================================
+
+Build a complete organisation-management system.
+
+Organisation types:
+
+- NGO.
+- Shelter.
+- Collection Centre.
+- Volunteer Organisation.
+
+Organisation records must contain:
+
+- Organisation ID.
+- Organisation name.
+- Organisation type.
+- Description.
+- Contact details.
+- Location.
+- Verification status.
+- Registration date.
+- Organisation administrator.
+- Associated centres.
+- Associated shelters.
+- Membership information.
+
+Features:
+
+- Organisation registration.
+- Verification workflow.
+- Profile management.
+- Member management.
+- Role assignment.
+- Multiple collection centres.
+- Multiple shelters.
+- Organisation activity history.
+- Organisation-level analytics.
+- Partner organisation directory.
+
+Only verified organisations may perform restricted stock allocation and cross-organisation transfer operations.
+
+==================================================
+SECTION 6 — DONOR MANAGEMENT
+==================================================
+
+Build a complete donor dashboard.
+
+Features:
+
+- Donor registration.
+- Donation creation.
+- Donation photographs.
+- Item selection.
+- Item category.
+- Quantity.
+- Size category.
+- Pickup or drop-off selection.
+- Collection location.
+- Preferred date.
+- Donation notes.
+- Donation status tracking.
+- Donation history.
+
+Donation records must have unique identifiers.
+
+Donors must be able to see whether a donation is:
+
+- Pledged.
+- Scheduled.
+- Received.
+- Under inspection.
+- Accepted.
+- Partially accepted.
+- Rejected.
+- Allocated.
+- Dispatched.
+- Delivered.
+
+Allow donors to see meaningful status explanations.
+
+Never display a donation as received merely because a donor submitted a pledge.
+
+==================================================
+SECTION 7 — DONATION RECEIVING AND QUALITY INSPECTION
+==================================================
+
+Build a dedicated collection-centre receiving interface.
+
+Collection-centre staff must be able to:
+
+- View incoming donations.
+- Confirm physical receipt.
+- Enter actual received quantity.
+- Identify quantity discrepancies.
+- Start quality inspection.
+- Accept items.
+- Reject items.
+- Record inspection notes.
+- Record inspector identity.
+- View inspection history.
+
+QUALITY INSPECTION CHECKLIST:
+
+For blankets:
+
+- Cleanliness.
+- Dryness.
+- Damage.
+- Tears.
+- Visible contamination.
+- Size/category.
+- General usability.
+
+For jackets:
+
+- Cleanliness.
+- Dryness.
+- Damage.
+- Zipper condition.
+- Button condition.
+- Size.
+- General usability.
+
+For sweaters and other clothing, use suitable category-specific inspection fields.
+
+Inspection result:
+
+READY
+CONDITIONAL
+REJECTED
+
+READY:
+
+Item can enter normal available inventory.
+
+CONDITIONAL:
+
+Item requires authorised coordinator review.
+
+REJECTED:
+
+Item cannot be allocated.
+
+Store:
+
+- Inspection ID.
+- Donation ID.
+- Inspector ID.
+- Inspection timestamp.
+- Received quantity.
+- Accepted quantity.
+- Rejected quantity.
+- Condition.
+- Reason.
+- Notes.
+
+Do not use image recognition as an automatic safety approval mechanism.
+
+Human physical inspection is mandatory.
+
+==================================================
+SECTION 8 — VERIFIED WINTER INVENTORY LEDGER
+==================================================
+
+Build a reliable inventory-management system.
+
+Maintain separate quantities for:
+
+- Pledged.
+- Received.
+- Accepted.
+- Rejected.
+- Available.
+- Reserved.
+- Dispatched.
+- Delivered.
+
+Create an inventory ledger that records every stock movement.
+
+Every inventory record must be associated with:
+
+- Item.
+- Item category.
+- Size.
+- Collection centre.
+- Organisation.
+- Quantity.
+- Condition.
+- Source donation.
+- Current status.
+- Timestamp.
+
+Rules:
+
+1. Pledged stock is not available inventory.
+2. Only physically received stock can be inspected.
+3. Only accepted stock can enter normal available inventory.
+4. Reserved stock cannot be reserved again.
+5. Dispatched stock cannot be treated as available.
+6. Delivered stock must be reconciled.
+7. Rejected stock must not enter normal allocation.
+8. Inventory cannot become negative.
+9. All stock-changing operations must be backend-controlled.
+
+Create:
+
+- Inventory overview.
+- Inventory search.
+- Category filters.
+- Size filters.
+- Location filters.
+- Low-stock indicators.
+- Stock movement history.
+- Inventory detail views.
+- Receiving and dispatch history.
+
+==================================================
+SECTION 9 — SHELTER REQUIREMENT MANAGEMENT
+==================================================
+
+Create a complete shelter dashboard.
+
+Shelters must be able to submit requirements for winter essentials.
+
+Request fields:
+
+- Request ID.
+- Shelter ID.
+- Item type.
+- Item category.
+- Size.
+- Required quantity.
+- Already delivered quantity.
+- Reserved quantity.
+- Remaining requirement.
+- Urgency.
+- Required-by date.
+- Request creation date.
+- Request status.
+- Additional notes.
+
+Urgency:
+
+URGENT
+HIGH
+NORMAL
+
+Features:
+
+- Create request.
+- Edit request.
+- Update quantities.
+- Cancel eligible requests.
+- View allocation status.
+- View delivery status.
+- View remaining requirements.
+- View request history.
+
+The system must calculate remaining demand from actual records.
+
+When a shelter changes its requirements, trigger the redistribution evaluation workflow.
+
+==================================================
+SECTION 10 — NEED EQUITY ENGINE
+==================================================
+
+Build an explainable rule-based allocation recommendation engine.
+
+The engine must recommend the distribution of available winter essentials across eligible shelter requests.
+
+INPUTS:
+
+- Verified shelter status.
+- Active request status.
+- Item compatibility.
+- Available accepted inventory.
+- Urgency.
+- Deprivation/waiting time.
+- Unmet requirement.
+- Relevant operational constraints.
+
+ALLOCATION LOGIC:
+
+1. Filter ineligible requests.
+2. Check whether suitable stock exists.
+3. Rank URGENT requests first.
+4. Rank HIGH requests next.
+5. Rank NORMAL requests after them.
+6. Within each urgency group, prioritise longer waiting time.
+7. Use remaining unmet demand as an additional tie-breaker.
+8. Use a deterministic tie-breaker for otherwise equal requests.
+9. Recommend quantities based on available inventory and unmet demand.
+10. Display the reasons for each recommendation.
+
+Show an explanation such as:
+
+"Recommended because this verified shelter has an urgent outstanding requirement and has been waiting longer than other eligible requests."
+
+The engine must not use unexplained arbitrary scores.
+
+Administrators must be able to:
+
+- View recommendations.
+- Inspect the factors.
+- Approve an allocation.
+- Reject a recommendation.
+- Override priority with a mandatory reason.
+
+Every override must be recorded in the audit log.
+
+Do not claim that the recommendation engine is scientifically validated.
+
+==================================================
+SECTION 11 — ATOMIC STOCK RESERVATION
+==================================================
+
+This is one of the most important backend modules.
+
+Implement concurrency-safe stock reservation.
+
+Use DynamoDB transactions and conditional writes.
+
+A reservation must atomically:
+
+1. Verify stock is available.
+2. Verify item compatibility.
+3. Verify shelter request is active.
+4. Verify requested quantity does not exceed eligible stock.
+5. Decrease available quantity.
+6. Increase reserved quantity.
+7. Create allocation record.
+8. Update request quantities.
+9. Create an associated delivery task if required.
+10. Create audit records.
+
+All related operations must succeed or fail together.
+
+Implement idempotency keys.
+
+Handle transaction conflicts gracefully.
+
+Return clear errors when inventory is insufficient or has changed.
+
+Never implement critical inventory reservation using frontend-only checks.
+
+==================================================
+SECTION 12 — CHANGE-AWARE REDISTRIBUTION
+==================================================
+
+Build the Change-Aware Redistribution module.
+
+Example:
+
+A shelter requests 30 blankets.
+
+20 blankets are reserved.
+
+The shelter subsequently receives 10 blankets elsewhere and reduces its requirement.
+
+The system must:
+
+- Recalculate unmet demand.
+- Identify excess eligible reservations.
+- Identify whether stock is still at the source.
+- Identify whether stock has already been picked up.
+- Identify whether stock has been dispatched.
+- Release only stock that is operationally eligible for release.
+- Identify other eligible shelters.
+- Generate a redistribution recommendation.
+- Display the reasoning.
+- Require authorised approval.
+- Update allocation and inventory records.
+- Preserve the complete audit trail.
+
+Never silently reassign items already in transit.
+
+Create a redistribution history screen.
+
+==================================================
+SECTION 13 — INTER-ORGANISATION COORDINATION
+==================================================
+
+This is a core feature, not an optional dashboard.
+
+Build a complete multi-organisation winter-relief network.
+
+The platform must support coordination between independent NGOs, shelters and collection centres.
+
+A. ORGANISATION NETWORK
+
+Display participating verified organisations.
+
+Allow organisations to:
+
+- View eligible partner organisations.
+- View organisation profiles.
+- View available shared resources.
+- View shared collection-centre information.
+- Send and receive transfer requests.
+- Manage partner permissions.
+
+B. SHARED INVENTORY VISIBILITY
+
+Allow an organisation to select whether eligible stock information is shared with verified partners.
+
+Sharing settings:
+
+- Private.
+- Visible to approved partners.
+- Visible to all verified participating organisations.
+- Administrator-visible.
+
+Do not reveal donor personal details or private organisation records.
+
+C. CROSS-ORGANISATION TRANSFERS
+
+An organisation can request winter essentials from another organisation.
+
+Transfer record:
+
+- Transfer ID.
+- Source organisation.
+- Receiving organisation.
+- Source centre.
+- Destination centre.
+- Item category.
+- Size.
+- Requested quantity.
+- Approved quantity.
+- Dispatched quantity.
+- Received quantity.
+- Status.
+- Approval details.
+- Dispatch details.
+- Receipt confirmation.
+- Timestamps.
+
+Transfer lifecycle:
+
+REQUESTED
+UNDER_REVIEW
+APPROVED
+RESERVED
+DISPATCHED
+RECEIVED
+RECONCILIATION_REQUIRED
+COMPLETED
+REJECTED
+CANCELLED
+
+D. SOURCE APPROVAL
+
+The source organisation must approve outgoing stock.
+
+Reserve stock only after approval.
+
+Prevent outgoing quantities from exceeding eligible inventory.
+
+E. RECEIVING CONFIRMATION
+
+The receiving organisation must confirm:
+
+- Actual received quantity.
+- Receipt date.
+- Item condition.
+- Any discrepancy.
+
+F. TRANSFER DISCREPANCIES
+
+Example:
+
+30 blankets dispatched.
+28 blankets received.
+
+The system must:
+
+- Record 30 dispatched.
+- Record 28 received.
+- Identify a difference of 2.
+- Create a discrepancy case.
+- Notify authorised users.
+- Require investigation.
+- Preserve original transaction data.
+- Avoid falsely completing the transfer.
+
+G. INTER-SHELTER COORDINATION
+
+Compare outstanding shelter requirements across the network.
+
+Recommend redistribution based on:
+
+- Urgency.
+- Waiting time.
+- Unmet need.
+- Item compatibility.
+- Available inventory.
+- Transfer feasibility.
+
+H. ORGANISATION ANALYTICS
+
+Show:
+
+- Incoming stock.
+- Outgoing stock.
+- Pending transfers.
+- Completed transfers.
+- Transfer discrepancies.
+- Donations received.
+- Accepted inventory.
+- Outstanding shelter requests.
+- Delivery performance.
+
+I. MULTI-ORGANISATION SECURITY
+
+An organisation must not modify another organisation's inventory without explicit authorisation.
+
+Implement organisation-level data isolation in backend queries and policies.
+
+==================================================
+SECTION 14 — VOLUNTEER MANAGEMENT
+==================================================
+
+Create a volunteer-management module.
+
+Volunteer profiles:
+
+- Volunteer ID.
+- Name.
+- Contact details.
+- Availability.
+- Service area.
+- Preferred tasks.
+- Maximum active assignments.
+- Relevant transport/carrying capability.
+- Verification status.
+
+Volunteer dashboard:
+
+- Available tasks.
+- Accepted tasks.
+- Upcoming tasks.
+- Completed tasks.
+- Declined tasks.
+- Task history.
+
+Assignment rules:
+
+- Do not assign unavailable volunteers.
+- Check task capacity.
+- Check location/service area.
+- Match task type and capabilities.
+- Allow volunteers to accept or decline.
+- Reopen suitable tasks after a decline.
+- Preserve assignment history.
+
+Do not pretend a registered volunteer is automatically available.
+
+==================================================
+SECTION 15 — PICKUP, DELIVERY AND VERIFIED HANDOVER
+==================================================
+
+Create a complete delivery-management module.
+
+A delivery task must contain:
+
+- Task ID.
+- Allocation ID.
+- Volunteer ID.
+- Source location.
+- Destination location.
+- Item details.
+- Expected quantity.
+- Task status.
+- Scheduled date.
+- Delivery instructions.
+
+Task lifecycle:
+
+CREATED
+AVAILABLE
+ACCEPTED
+PICKUP_CONFIRMED
+IN_TRANSIT
+DELIVERED
+DISCREPANCY
+CANCELLED
+
+HANDOVER VERIFICATION:
+
+Use a secure one-time code or QR workflow.
+
+The code must:
+
+- Be generated securely.
+- Be linked to the correct task.
+- Have an expiry.
+- Be verified on the backend.
+- Become unusable after successful completion.
+- Never be logged in plaintext.
+
+At handover, record:
+
+- Expected quantity.
+- Actual quantity.
+- Confirming user.
+- Timestamp.
+- Task.
+- Allocation.
+- Delivery notes.
+
+If quantities differ, create a discrepancy case.
+
+Only successful authorised handover may complete the delivery.
+
+==================================================
+SECTION 16 — MAP AND LOCATION MODULE
+==================================================
+
+Create a complete, usable, responsive map interface.
+
+The map must not be a small decorative component.
+
+Create a dedicated full-width map page and a map panel inside relevant dashboards.
+
+Display authorised operational locations:
+
+- Verified shelters.
+- Collection centres.
+- Participating NGO locations.
+- Approved pickup points.
+- Approved delivery points.
+
+MAP FEATURES:
+
+- Fully visible interactive map.
+- Zoom in and zoom out.
+- Pan and drag.
+- Recenter button.
+- Fit-all-markers control.
+- Marker clustering.
+- Location search.
+- Category filters.
+- Organisation filters.
+- Shelter filters.
+- Collection-centre filters.
+- Marker details.
+- Map/list toggle.
+- Responsive mobile layout.
+- Loading and error states.
+- Optional current-location permission.
+
+When a marker is selected, display a clear information panel with relevant details and available authorised actions.
+
+The map must resize correctly when sidebars open and close.
+
+Do not crop the map.
+
+Do not allow overlays to cover map controls.
+
+Do not leave the map blank when no API key is configured.
+
+Use an appropriate map provider with a documented configuration process.
+
+Preferred approach:
+
+Use MapLibre GL JS with a properly configured tile provider, or an equivalent reliable map solution.
+
+Do not hardcode secret map credentials.
+
+Use environment variables for any required map API key.
+
+Use approximate or explicitly marked development locations for development seed data.
+
+Never publicly expose private donor addresses.
+
+==================================================
+SECTION 17 — NOTIFICATION SYSTEM
+==================================================
+
+Implement notifications using Amazon SNS where appropriate.
+
+Notification events:
+
+- Donation pledged.
+- Donation scheduled.
+- Donation physically received.
+- Inspection completed.
+- Donation accepted or rejected.
+- Shelter request created.
+- Allocation recommended.
+- Allocation approved.
+- Redistribution recommended.
+- Transfer requested.
+- Transfer approved or rejected.
+- Transfer dispatched.
+- Transfer received.
+- Transfer discrepancy reported.
+- Volunteer task assigned.
+- Volunteer accepts task.
+- Delivery completed.
+
+Create:
+
+- Notification inbox.
+- Read/unread status.
+- Notification history.
+- Relevant dashboard notification badges.
+
+Do not expose sensitive addresses or private details in notifications.
+
+==================================================
+SECTION 18 — DASHBOARDS
+==================================================
+
+Create separate dashboards for every role.
+
+Do not reuse one generic dashboard for all users.
+
+DONOR DASHBOARD:
+
+- Welcome panel.
+- Donations submitted.
+- Pending donations.
+- Accepted donations.
+- Rejected donations.
+- Donation history.
+- Donation tracking.
+- New donation action.
+- Relevant notifications.
+
+SHELTER DASHBOARD:
+
+- Outstanding winter needs.
+- Urgent requests.
+- Remaining quantities.
+- Waiting time.
+- Allocation recommendations.
+- Approved allocations.
+- Incoming deliveries.
+- Delivery confirmation.
+- Request history.
+
+COLLECTION CENTRE DASHBOARD:
+
+- Incoming donations.
+- Receiving queue.
+- Inspection queue.
+- Accepted stock.
+- Rejected stock.
+- Available inventory.
+- Reserved inventory.
+- Dispatched inventory.
+- Low-stock indicators.
+- Recent movements.
+
+VOLUNTEER DASHBOARD:
+
+- Availability status.
+- Available tasks.
+- Accepted tasks.
+- Scheduled pickups.
+- Active deliveries.
+- Completed tasks.
+- Task history.
+
+ORGANISATION ADMIN DASHBOARD:
+
+- Organisation profile.
+- Centres and shelters.
+- Organisation inventory.
+- Incoming transfers.
+- Outgoing transfers.
+- Pending approvals.
+- Shelter requirements.
+- Organisation activity.
+- Organisation analytics.
+
+PLATFORM ADMIN DASHBOARD:
+
+- Total registered users.
+- Verified organisations.
+- Pending verification requests.
+- Donation lifecycle overview.
+- Accepted inventory.
+- Rejected inventory.
+- Available stock.
+- Active shelter requirements.
+- Allocation recommendations.
+- Pending transfers.
+- Transfer discrepancies.
+- Active volunteer tasks.
+- Completed deliveries.
+- Audit activity.
+
+All figures must be calculated from actual records.
+
+Do not display fabricated impact numbers.
+
+==================================================
+SECTION 19 — ANALYTICS AND REPORTING
+==================================================
+
+Create an analytics module with:
+
+- Pledged quantity.
+- Received quantity.
+- Accepted quantity.
+- Rejected quantity.
+- Available inventory.
+- Reserved inventory.
+- Dispatched quantity.
+- Delivered quantity.
+- Outstanding shelter needs.
+- Request fulfilment percentage.
+- Average request waiting time.
+- Allocation-to-delivery time.
+- Transfer success rate.
+- Transfer discrepancy rate.
+- Volunteer task completion.
+- Redistribution activity.
+
+Provide filters:
+
+- Date range.
+- Organisation.
+- Collection centre.
+- Item type.
+- Shelter.
+- Status.
+
+Use meaningful charts and readable legends.
+
+Provide tabular details behind important charts.
+
+Do not create charts using invented statistics.
+
+Show an appropriate empty state when data is unavailable.
+
+==================================================
+SECTION 20 — OPTIONAL WEATHER AND FORECASTING
+==================================================
+
+Design future-ready interfaces for:
+
+- Weather-informed urgency.
+- Demand forecasting.
+- Donation supply forecasting.
+- Seasonal trend analysis.
+
+Do not pretend these systems are implemented unless real data sources and tested logic exist.
+
+Do not invent historical weather or donation data.
+
+These should remain optional enhancements after the core application works.
+
+==================================================
+SECTION 21 — OFFLINE SUPPORT
+==================================================
+
+Implement limited offline support.
+
+Allow:
+
+- Read-only cached records.
+- Saved drafts.
+- Offline status indicator.
+- Last-synchronised timestamp.
+- Draft synchronisation when online.
+
+Do not allow offline:
+
+- Inventory reservations.
+- Allocation approval.
+- Transfer approval.
+- Stock dispatch confirmation.
+- Handover completion.
+
+All important writes must be validated against current server data.
+
+Handle stale drafts safely.
+
+==================================================
+SECTION 22 — DATABASE DESIGN
+==================================================
+
+Design DynamoDB data models for:
+
+1. Users.
+2. Organisations.
+3. OrganisationMemberships.
+4. CollectionCentres.
+5. DonationBatches.
+6. Inspections.
+7. InventoryLots.
+8. InventoryMovements.
+9. ShelterRequests.
+10. Allocations.
+11. RedistributionRecommendations.
+12. VolunteerTasks.
+13. HandoverEvents.
+14. InterOrganisationTransfers.
+15. TransferDiscrepancies.
+16. AuditEvents.
+17. Notifications.
+18. IdempotencyRecords.
+
+Document:
+
+- Partition keys.
+- Sort keys.
+- Global secondary indexes.
+- Common access patterns.
+- Transaction boundaries.
+- Data ownership.
+- Retention requirements.
+
+Avoid unnecessary table scans.
+
+Use separate tables when that produces clearer and safer access patterns.
+
+Use DynamoDB transactions for critical inventory and transfer operations.
+
+==================================================
+SECTION 23 — REST API DESIGN
+==================================================
+
+Implement documented REST endpoints.
+
+AUTHENTICATION AND USERS:
+
+POST /auth/register
+POST /auth/verify
+POST /auth/forgot-password
+POST /auth/reset-password
+GET /users/me
+PATCH /users/me
+
+ORGANISATIONS:
+
+POST /organisations
+GET /organisations
+GET /organisations/{id}
+PATCH /organisations/{id}
+PATCH /organisations/{id}/verify
+POST /organisations/{id}/members
+
+COLLECTION CENTRES:
+
+POST /centres
+GET /centres
+GET /centres/{id}
+
+DONATIONS:
+
+POST /donations
+GET /donations
+GET /donations/{id}
+POST /donations/{id}/receive
+POST /donations/{id}/inspect
+
+INVENTORY:
+
+GET /inventory
+GET /inventory/{id}
+GET /inventory/{id}/movements
+
+SHELTER REQUESTS:
+
+POST /shelter-requests
+GET /shelter-requests
+GET /shelter-requests/{id}
+PATCH /shelter-requests/{id}
+
+ALLOCATIONS:
+
+GET /allocations/recommendations
+POST /allocations
+GET /allocations/{id}
+POST /allocations/{id}/release
+
+REDISTRIBUTION:
+
+GET /redistributions/recommendations
+POST /redistributions
+POST /redistributions/{id}/approve
+
+INTER-ORGANISATION:
+
+GET /organisation-network
+GET /organisation-transfers
+POST /organisation-transfers
+GET /organisation-transfers/{id}
+POST /organisation-transfers/{id}/approve
+POST /organisation-transfers/{id}/dispatch
+POST /organisation-transfers/{id}/receive
+POST /organisation-transfers/{id}/reconcile
+
+VOLUNTEERS:
+
+GET /volunteer/tasks
+POST /volunteer/tasks/{id}/accept
+POST /volunteer/tasks/{id}/decline
+POST /volunteer/tasks/{id}/complete
+
+HANDOVERS:
+
+POST /handovers/verify
+GET /handovers/{id}
+
+NOTIFICATIONS:
+
+GET /notifications
+PATCH /notifications/{id}/read
+
+ANALYTICS:
+
+GET /analytics/overview
+GET /analytics/inventory
+GET /analytics/fulfilment
+GET /analytics/organisations
+
+AUDIT:
+
+GET /audit-events
+
+Every endpoint must have:
+
+- Authentication checks.
+- Role checks.
+- Organisation-level permissions.
+- Input validation.
+- Consistent response structures.
+- Meaningful error responses.
+- Appropriate logging.
+
+Do not create API documentation for endpoints that do not exist.
+
+==================================================
+SECTION 24 — SECURITY AND PRIVACY
+==================================================
+
+Implement:
+
+- Amazon Cognito authentication.
+- Backend role authorisation.
+- Organisation-level data isolation.
+- Secure input validation.
+- Private S3 object storage.
+- Signed upload URLs.
+- Server-side timestamps.
+- Idempotency keys.
+- Audit events.
+- Rate limiting where appropriate.
+- Secure one-time handover codes.
+- Safe session handling.
+- Access-controlled operational locations.
+
+Never expose:
+
+- AWS secret keys.
+- Private donor addresses.
+- Unnecessary personal data.
+- Private organisation records.
+- Plaintext handover codes.
+
+Do not trust frontend role checks.
+
+Do not trust client-supplied inventory quantities.
+
+Do not allow unauthorised stock modifications.
+
+==================================================
+SECTION 25 — UI/UX DESIGN SYSTEM
+==================================================
+
+The visual design is a major priority.
+
+Create a realistic, distinctive and professional humanitarian technology product.
+
+The interface must feel like a real platform used by NGOs, relief coordinators and volunteers.
+
+Do not create a generic blue-and-white SaaS dashboard.
+
+Do not use the same colour everywhere.
+
+Use a unified brand identity with carefully selected role-specific visual accents.
+
+MAIN BRAND PALETTE:
+
+Deep Forest:
+#173D32
+
+Warm Cream:
+#F6F1E7
+
+Muted Amber:
+#D8A64E
+
+Soft Terracotta:
+#C87858
+
+Charcoal:
+#28312F
+
+SUPPORTING BLENDED COLOURS:
+
+Sage:
+#829B82
+
+Dusty Olive:
+#A2A17B
+
+Muted Rose:
+#C88E85
+
+Warm Sand:
+#E7D4B5
+
+Soft Moss:
+#6F8270
+
+Deep Plum Accent:
+#654A61
+
+Pale Mist:
+#E9ECE5
+
+Use subtle gradients rather than large areas of flat saturated colour.
+
+Examples:
+
+Forest-to-Moss gradient for primary navigation and selected hero sections.
+
+Warm Cream-to-Sand gradient for content backgrounds.
+
+Amber-to-Terracotta gradient for urgent action highlights.
+
+Muted Rose-to-Plum gradient for selected supporting cards.
+
+Deep Charcoal-to-Forest gradient for selected login and administrator surfaces.
+
+Do not apply all gradients everywhere.
+
+Use gradients selectively and tastefully.
+
+ROLE-SPECIFIC VISUAL IDENTITIES:
+
+Donor:
+
+Warm cream, muted amber and terracotta accents.
+
+Shelter:
+
+Forest green, sage and warm cream.
+
+Collection Centre:
+
+Olive, charcoal and muted amber.
+
+Volunteer:
+
+Muted plum, dusty rose and warm cream.
+
+Organisation Administrator:
+
+Deep forest, sage and charcoal.
+
+Platform Administrator:
+
+Deep charcoal, forest and restrained amber.
+
+Keep the complete application visually consistent even though roles have different accents.
+
+TYPOGRAPHY:
+
+Use a carefully paired font system.
+
+Suggested:
+
+- Manrope for general interface text.
+- DM Serif Display for selected editorial headings.
+- IBM Plex Mono for IDs, quantities and operational metadata.
+
+Use readable font sizes and spacing.
+
+Avoid excessive uppercase text.
+
+Use strong hierarchy between headings, labels, body text and metadata.
+
+==================================================
+SECTION 26 — LANDING PAGE DESIGN
+==================================================
+
+Create an attractive, high-quality landing page.
+
+The landing page should tell a meaningful visual story.
+
+HERO SECTION:
+
+Use a realistic winter-relief photograph.
+
+Show real humanitarian activity such as:
+
+- Volunteers organising blankets.
+- Winter essentials being sorted.
+- A collection centre preparing supplies.
+- Relief volunteers working together.
+
+The photograph should be clear and natural.
+
+Avoid overly staged stock-photo appearances.
+
+Hero layout:
+
+Left:
+- Small project category label.
+- Strong headline.
+- Short explanation.
+- Primary CTA: Get Involved.
+- Secondary CTA: Explore How It Works.
+
+Right:
+- Large realistic photograph.
+- Small floating operational card.
+- Subtle decorative gradient.
+- Small live-style status visual only when backed by actual data.
+
+Possible headline:
+
+"Making Every Winter Donation Reach the Right Hands."
+
+Supporting text:
+
+"Winter Relief connects donors, shelters, collection centres and volunteers through one coordinated platform for verified donations, fair allocation and reliable delivery."
+
+Add a visually engaging explanation of:
+
+1. Donate.
+2. Inspect.
+3. Allocate.
+4. Deliver.
+5. Coordinate.
+
+Add dedicated sections:
+
+- The problem.
+- How Winter Relief works.
+- Core capabilities.
+- Inter-Organisation Network.
+- Transparent resource allocation.
+- Volunteer coordination.
+- Participating organisations.
+- Impact overview.
+- Call to action.
+
+Do not fabricate impact statistics.
+
+==================================================
+SECTION 27 — LOGIN AND REGISTRATION PAGE DESIGN
+==================================================
+
+Create a polished, realistic login experience.
+
+Do not use a plain white rectangle in the middle of a blue background.
+
+LOGIN LAYOUT:
+
+Use a split composition.
+
+Left section:
+
+- A realistic winter-relief photograph.
+- A dark forest-to-charcoal gradient overlay.
+- Project name and logo.
+- A short meaningful statement.
+- Small trust and mission information.
+- Subtle decorative visual elements.
+
+Right section:
+
+- Clean login panel.
+- Role selection.
+- Email field.
+- Password field.
+- Show/hide password.
+- Forgot password.
+- Sign in button.
+- Registration link.
+- Email verification support.
+
+Use a distinctive but readable background.
+
+Provide separate role-specific login entry cards or tabs.
+
+Each role should have a short explanation.
+
+Do not let a role selector grant privileges.
+
+After successful authentication, determine the actual role from backend identity and route the user to the correct dashboard.
+
+REGISTRATION PAGES:
+
+Create role-specific registration forms.
+
+Use multi-step registration where appropriate.
+
+Show progress indicators.
+
+Validate required fields.
+
+Use helpful inline error messages.
+
+Do not overwhelm users with unnecessary fields.
+
+==================================================
+SECTION 28 — DASHBOARD DESIGN
+==================================================
+
+Each dashboard must have a distinct layout based on its actual user tasks.
+
+Do not duplicate one dashboard and merely change its title.
+
+Create a common design system with reusable components.
+
+Possible layout:
+
+- Collapsible sidebar.
+- Top navigation.
+- Search.
+- Notifications.
+- User profile.
+- Breadcrumbs.
+- Page title.
+- Primary action.
+- Summary cards.
+- Charts.
+- Tables.
+- Recent activity.
+- Contextual panels.
+
+Use role-specific navigation.
+
+Make important actions easy to find.
+
+Use realistic status badges:
+
+- Pending.
+- Verified.
+- Under Inspection.
+- Accepted.
+- Rejected.
+- Available.
+- Reserved.
+- Dispatched.
+- Delivered.
+- Requires Review.
+
+Do not use colour alone to communicate status.
+
+Include readable labels and icons.
+
+==================================================
+SECTION 29 — MAP VISUAL DESIGN
+==================================================
+
+Create a proper full-screen operational map.
+
+The map page should feel like a professional logistics interface.
+
+Layout:
+
+- Top search and filter controls.
+- Large map taking up the majority of available screen space.
+- Optional side panel for location details.
+- Collapsible list view.
+- Floating recenter control.
+- Zoom controls.
+- Fit-markers button.
+- Map legend.
+- Current filter indicators.
+
+Use different marker styles for:
+
+- Shelters.
+- Collection centres.
+- NGO locations.
+- Approved pickup points.
+
+Selected markers must have a visible active state.
+
+Clicking a marker must open a useful detail panel.
+
+Ensure all map controls are visible.
+
+Do not let sidebars obscure the map.
+
+On mobile, use a responsive bottom sheet for location details.
+
+==================================================
+SECTION 30 — REALISTIC IMAGES AND VISUAL ASSETS
+==================================================
+
+Use real, high-quality photographic assets.
+
+Suitable image categories:
+
+- Blanket donations.
+- Volunteers sorting winter clothing.
+- Winter-relief collection centres.
+- Humanitarian warehouse operations.
+- Volunteers preparing deliveries.
+- Winter clothing distribution.
+- Community shelters.
+
+Use properly licensed photographs from reputable image sources such as Unsplash or Pexels, or approved local assets.
+
+Keep image attribution and licensing requirements in mind.
+
+Use photographs for selected sections, not every card.
+
+Do not make the entire application image-generated.
+
+Do not use AI-generated photographs that appear to document real beneficiaries or real relief operations.
+
+Use realistic photography for the landing page and selected onboarding/empty-state areas.
+
+Use native UI elements, charts, tables, maps and icons for the rest.
+
+Image requirements:
+
+- High resolution.
+- Natural lighting.
+- Clear subject.
+- Appropriate cropping.
+- Correct aspect ratio.
+- Responsive image sizing.
+- Optimised loading.
+- Useful alternative text.
+- Fallback image when loading fails.
+
+Avoid stretched images, blurry backgrounds and excessive decorative photos.
+
+==================================================
+SECTION 31 — ANIMATIONS AND INTERACTIONS
+==================================================
+
+Use subtle, meaningful animations.
+
+Examples:
+
+- Smooth page transitions.
+- Sidebar opening and closing.
+- Hover states.
+- Button interaction feedback.
+- Animated counters when displaying actual data.
+- Loading skeletons.
+- Progress indicators.
+- Toast notifications.
+- Modal transitions.
+- Map marker selection.
+- Small chart entrance animations.
+- Timeline progress.
+
+Use Framer Motion or an equivalent library where appropriate.
+
+Avoid excessive motion.
+
+Respect reduced-motion preferences.
+
+Do not animate critical numbers in a way that misrepresents data.
+
+Every interaction must have a purpose.
+
+==================================================
+SECTION 32 — RESPONSIVENESS AND ACCESSIBILITY
+==================================================
+
+The application must work on:
+
+- Android phones.
+- iPhones.
+- Tablets.
+- Windows laptops.
+- Mac computers.
+- Desktop displays.
+
+Implement:
+
+- Responsive navigation.
+- Mobile-friendly tables.
+- Mobile card layouts.
+- Proper map resizing.
+- Responsive forms.
+- Accessible labels.
+- Keyboard navigation.
+- Focus states.
+- Sufficient contrast.
+- Clear validation messages.
+- Reduced-motion support.
+
+Do not allow horizontal overflow.
+
+Do not crop important content.
+
+==================================================
+SECTION 33 — TESTING AND ACCEPTANCE CRITERIA
+==================================================
+
+Create unit, integration and end-to-end tests.
+
+TEST 1 — DONATION RECEIVING
+
+A donor pledges 20 blankets.
+
+The collection centre receives 18.
+
+The operator accepts 15 and rejects 3.
+
+Expected:
+
+- Pledged: 20.
+- Received: 18.
+- Accepted: 15.
+- Rejected: 3.
+- Available inventory increase: 15 only.
+
+TEST 2 — CONCURRENT RESERVATION
+
+10 blankets are available.
+
+Two users simultaneously attempt to reserve 7 each.
+
+Expected:
+
+- Only one reservation succeeds.
+- Available quantity becomes 3.
+- No duplicate stock allocation.
+- No negative inventory.
+
+TEST 3 — SHELTER REQUIREMENT CHANGE
+
+A shelter reduces its remaining requirement.
+
+Expected:
+
+- Requirement recalculated.
+- Eligible excess reservation identified.
+- In-transit stock protected.
+- Redistribution recommendation created.
+
+TEST 4 — INTER-ORGANISATION TRANSFER
+
+Organisation A has surplus stock.
+
+Organisation B requests stock.
+
+Expected:
+
+- Request created.
+- Source approval required.
+- Stock reserved after approval.
+- Dispatch recorded.
+- Receiving quantity confirmed.
+- Inventory reconciled.
+
+TEST 5 — TRANSFER DISCREPANCY
+
+30 items dispatched.
+
+28 received.
+
+Expected:
+
+- Two-item discrepancy identified.
+- Transfer marked for review.
+- Original values preserved.
+- Administrator review required.
+
+TEST 6 — VOLUNTEER DECLINE
+
+A volunteer declines an assignment.
+
+Expected:
+
+- Task reopened if eligible.
+- Assignment history preserved.
+
+TEST 7 — HANDOVER
+
+A valid one-time code completes delivery.
+
+A reused or expired code is rejected.
+
+TEST 8 — AUTHORISATION
+
+A volunteer attempts to change inventory.
+
+Expected:
+
+- Request rejected.
+
+TEST 9 — ORGANISATION ISOLATION
+
+Organisation A attempts to modify Organisation B's inventory.
+
+Expected:
+
+- Request rejected unless explicitly authorised.
+
+TEST 10 — AUDIT
+
+An administrator overrides an allocation recommendation.
+
+Expected:
+
+- Mandatory reason recorded.
+- User identity recorded.
+- Timestamp recorded.
+- Previous and new decision preserved.
+
+==================================================
+SECTION 34 — DEMONSTRATION DATA
+==================================================
+
+Create development seed data separately.
+
+Suggested development data:
+
+- Three NGOs.
+- Four shelters.
+- Three collection centres.
+- Donors.
+- Volunteers.
+- Blankets.
+- Jackets.
+- Winter clothing.
+- Shelter requests.
+- Allocations.
+- Inter-organisation transfers.
+
+Clearly mark all development seed data as DEMO DATA.
+
+Do not use demo data as real impact statistics.
+
+Production must not automatically load fake data.
+
+Do not create public demo credentials or authentication bypasses.
+
+==================================================
+SECTION 35 — DOCUMENTATION AND DEPLOYMENT
+==================================================
+
+Generate:
+
+1. README.
+2. Project overview.
+3. Problem statement.
+4. Complete feature list.
+5. Architecture documentation.
+6. AWS architecture explanation.
+7. Database documentation.
+8. API documentation.
+9. Authentication documentation.
+10. Security documentation.
+11. Local installation instructions.
+12. Environment variable guide.
+13. AWS deployment guide.
+14. Testing instructions.
+15. Development seed instructions.
+16. Three-minute demonstration guide.
+
+AWS deployment must use the documented infrastructure configuration.
+
+Include:
+
+- Cognito configuration.
+- API Gateway setup.
+- Lambda deployment.
+- DynamoDB creation.
+- S3 configuration.
+- SNS setup.
+- CloudWatch monitoring.
+- Amplify hosting.
+- IAM permissions.
+
+Do not claim that deployment is complete until it has actually been performed and verified.
+
+==================================================
+SECTION 36 — DEVELOPMENT EXECUTION STRATEGY
+==================================================
+
+Build the project in logical phases while preserving the complete architecture.
+
+PHASE 1:
+- Project setup.
+- Design system.
+- Landing page.
+- Authentication.
+- Role selection.
+- Role-based routing.
+
+PHASE 2:
+- Organisation management.
+- Donor workflows.
+- Shelter workflows.
+- Collection-centre workflows.
+
+PHASE 3:
+- Donation receiving.
+- Quality inspection.
+- Inventory ledger.
+
+PHASE 4:
+- Shelter requests.
+- Need Equity Engine.
+- Atomic stock reservations.
+
+PHASE 5:
+- Volunteer management.
+- Pickup and delivery.
+- Handover verification.
+
+PHASE 6:
+- Inter-Organisation Coordination.
+- Cross-organisation transfers.
+- Transfer reconciliation.
+- Discrepancy management.
+
+PHASE 7:
+- Change-Aware Redistribution.
+- Notifications.
+- Maps.
+- Analytics.
+
+PHASE 8:
+- Security review.
+- Automated tests.
+- Responsive testing.
+- AWS deployment.
+- Documentation.
+
+Do not stop after generating the landing page.
+
+Do not omit modules because the initial generation becomes large.
+
+Maintain a project implementation checklist.
+
+After each phase:
+
+- List files created.
+- List features implemented.
+- List APIs connected.
+- List AWS resources required.
+- Run relevant tests.
+- Fix errors.
+- Identify remaining work.
+
+If the entire application cannot be completed in one generation, continue in subsequent iterations without removing any requirements.
+
+==================================================
+SECTION 37 — FINAL DEFINITION OF DONE
+==================================================
+
+Winter Relief is complete only when the following workflows work:
+
+WORKFLOW A — DONATION TO DELIVERY
+
+1. Donor registers.
+2. Donor submits donation.
+3. Collection centre receives the donation.
+4. Staff physically inspects the items.
+5. Accepted items enter inventory.
+6. Shelter creates a request.
+7. Need Equity Engine recommends allocation.
+8. Authorised user approves.
+9. Inventory is reserved atomically.
+10. Volunteer accepts task.
+11. Delivery is completed.
+12. Shelter confirms handover.
+13. Inventory and request quantities update.
+14. Audit history records the activity.
+
+WORKFLOW B — INTER-ORGANISATION COORDINATION
+
+1. Two organisations register.
+2. Both organisations are verified.
+3. One organisation shares eligible inventory.
+4. Another organisation identifies a shortage.
+5. A transfer request is created.
+6. Source organisation approves.
+7. Inventory is reserved.
+8. Items are dispatched.
+9. Receiving organisation confirms receipt.
+10. Quantities are reconciled.
+11. Any discrepancy is recorded.
+12. Both organisation dashboards update.
+
+WORKFLOW C — CHANGE-AWARE REDISTRIBUTION
+
+1. Shelter creates a requirement.
+2. Stock is allocated.
+3. Shelter updates its requirement.
+4. Remaining need recalculates.
+5. Eligible surplus reservations are identified.
+6. Other shelter needs are evaluated.
+7. Administrator reviews recommendation.
+8. Approved stock is redistributed.
+9. Inventory and audit history update.
+
+WORKFLOW D — ADMINISTRATION
+
+1. Administrator verifies organisations.
+2. Administrator monitors donations.
+3. Administrator reviews allocations.
+4. Administrator handles discrepancies.
+5. Administrator monitors transfers.
+6. Administrator reviews analytics.
+7. Administrator can inspect audit records.
+
+FINAL QUALITY REQUIREMENT:
+
+The finished product must look like a professional humanitarian logistics platform.
+
+It must not look like a generic dashboard template.
+
+It must have realistic images, attractive colour combinations, thoughtful interactions, clear navigation, working maps, separate role-specific experiences and reliable backend functionality.
+
+Every important feature must have a meaningful working user journey.
+
+Do not claim that a feature works unless it has been implemented and tested.
+
+Begin building Winter Relief now.

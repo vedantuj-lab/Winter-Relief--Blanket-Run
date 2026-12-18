@@ -1,0 +1,902 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: >
+  Winter Relief (Blanket Run) — Serverless Humanitarian Logistics Stack
+  (Amazon Cognito, Amazon API Gateway HTTP API, Separated AWS Lambda Functions,
+  Amazon DynamoDB with GSIs & TTL, Private Amazon S3 Media Bucket, Amazon SNS, CloudWatch)
+
+Parameters:
+  EnvironmentName:
+    Type: String
+    Default: prod
+    AllowedValues: [dev, staging, prod]
+  AppOriginUrl:
+    Type: String
+    Default: https://main.winter-relief.amplifyapp.com
+  DemoMode:
+    Type: String
+    Default: 'false'
+    AllowedValues: ['true', 'false']
+
+Globals:
+  Function:
+    Runtime: nodejs22.x
+    Timeout: 20
+    MemorySize: 512
+    Tracing: Active
+    CodeUri: ../backend/dist/handlers
+    Environment:
+      Variables:
+        NODE_ENV: production
+        APP_ORIGIN_URL: !Ref AppOriginUrl
+        DEMO_MODE: !Ref DemoMode
+        DYNAMODB_TABLE_PREFIX: !Sub winter-relief-${EnvironmentName}
+        COGNITO_USER_POOL_ID: !Ref WinterReliefUserPool
+        COGNITO_CLIENT_ID: !Ref WinterReliefUserPoolClient
+        S3_BUCKET_NAME: !Ref DonationMediaBucket
+        SNS_TOPIC_ARN: !Ref ReliefNotificationsTopic
+
+Resources:
+  # =========================================================================
+  # Amazon Cognito Identity & Authentication
+  # =========================================================================
+  WinterReliefUserPool:
+    Type: AWS::Cognito::UserPool
+    Properties:
+      UserPoolName: !Sub winter-relief-users-${EnvironmentName}
+      UsernameAttributes: [email]
+      AutoVerifiedAttributes: [email]
+      Policies:
+        PasswordPolicy:
+          MinimumLength: 8
+          RequireUppercase: true
+          RequireLowercase: true
+          RequireNumbers: true
+          RequireSymbols: true
+      Schema:
+        - Name: role
+          AttributeDataType: String
+          Mutable: true
+        - Name: organisationId
+          AttributeDataType: String
+          Mutable: true
+
+  WinterReliefUserPoolClient:
+    Type: AWS::Cognito::UserPoolClient
+    Properties:
+      ClientName: !Sub winter-relief-web-${EnvironmentName}
+      UserPoolId: !Ref WinterReliefUserPool
+      GenerateSecret: false
+      ExplicitAuthFlows:
+        - ALLOW_USER_PASSWORD_AUTH
+        - ALLOW_USER_SRP_AUTH
+        - ALLOW_REFRESH_TOKEN_AUTH
+      AccessTokenValidity: 60
+      IdTokenValidity: 60
+      RefreshTokenValidity: 7
+      TokenValidityUnits:
+        AccessToken: minutes
+        IdToken: minutes
+        RefreshToken: days
+
+  # =========================================================================
+  # Amazon API Gateway HTTP API + Cognito JWT Authorizer
+  # =========================================================================
+  WinterReliefHttpApi:
+    Type: AWS::Serverless::HttpApi
+    Properties:
+      StageName: !Ref EnvironmentName
+      CorsConfiguration:
+        AllowOrigins:
+          - !Ref AppOriginUrl
+        AllowMethods: [GET, POST, PATCH, PUT, DELETE, OPTIONS]
+        AllowHeaders: [Authorization, Content-Type, Idempotency-Key]
+        AllowCredentials: true
+      Auth:
+        Authorizers:
+          CognitoJwtAuthorizer:
+            IdentitySource: $request.header.Authorization
+            JwtConfiguration:
+              issuer: !Sub https://cognito-idp.${AWS::Region}.amazonaws.com/${WinterReliefUserPool}
+              audience:
+                - !Ref WinterReliefUserPoolClient
+
+  # =========================================================================
+  # Logically Separated AWS Lambda Functions
+  # =========================================================================
+  AuthAndProfileFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: !Sub winter-relief-auth-profile-${EnvironmentName}
+      Handler: authAndProfileHandler.handler
+      Events:
+        HealthGet:
+          Type: HttpApi
+          Properties: { ApiId: !Ref WinterReliefHttpApi, Path: /api/health, Method: GET }
+        AwsStatusGet:
+          Type: HttpApi
+          Properties: { ApiId: !Ref WinterReliefHttpApi, Path: /api/system/aws-status, Method: GET }
+        PublicRoutes:
+          Type: HttpApi
+          Properties: { ApiId: !Ref WinterReliefHttpApi, Path: /api/public/{proxy+}, Method: GET }
+        AuthRoutes:
+          Type: HttpApi
+          Properties: { ApiId: !Ref WinterReliefHttpApi, Path: /api/auth/{proxy+}, Method: ANY }
+        UserMe:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref WinterReliefHttpApi
+            Path: /api/users/me
+            Method: ANY
+            Auth: { Authorizer: CognitoJwtAuthorizer }
+        UsersAdmin:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref WinterReliefHttpApi
+            Path: /api/users
+            Method: GET
+            Auth: { Authorizer: CognitoJwtAuthorizer }
+      Policies:
+        - DynamoDBCrudPolicy: { TableName: !Ref UsersTable }
+        - DynamoDBReadPolicy: { TableName: !Ref OrganisationsTable }
+        - DynamoDBReadPolicy: { TableName: !Ref MembershipsTable }
+        - DynamoDBReadPolicy: { TableName: !Ref CollectionCentresTable }
+        - DynamoDBReadPolicy: { TableName: !Ref DonationsTable }
+        - DynamoDBReadPolicy: { TableName: !Ref InventoryLotsTable }
+        - DynamoDBReadPolicy: { TableName: !Ref ShelterRequestsTable }
+        - DynamoDBReadPolicy: { TableName: !Ref VolunteerTasksTable }
+        - DynamoDBReadPolicy: { TableName: !Ref AuditEventsTable }
+        - Statement:
+            - Effect: Allow
+              Action:
+                - cognito-idp:SignUp
+                - cognito-idp:ConfirmSignUp
+                - cognito-idp:InitiateAuth
+                - cognito-idp:ForgotPassword
+                - cognito-idp:ConfirmForgotPassword
+                - cognito-idp:GlobalSignOut
+                - cognito-idp:AdminCreateUser
+                - cognito-idp:AdminSetUserPassword
+                - cognito-idp:AdminUpdateUserAttributes
+                - cognito-idp:AdminGetUser
+              Resource: !GetAtt WinterReliefUserPool.Arn
+
+  DonationsFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: !Sub winter-relief-donations-${EnvironmentName}
+      Handler: donationsHandler.handler
+      Events:
+        DonationsRoot:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref WinterReliefHttpApi
+            Path: /api/donations
+            Method: ANY
+            Auth: { Authorizer: CognitoJwtAuthorizer }
+        DonationsSub:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref WinterReliefHttpApi
+            Path: /api/donations/{proxy+}
+            Method: ANY
+            Auth: { Authorizer: CognitoJwtAuthorizer }
+      Policies:
+        - DynamoDBReadPolicy: { TableName: !Ref UsersTable }
+        - DynamoDBReadPolicy: { TableName: !Ref OrganisationsTable }
+        - DynamoDBReadPolicy: { TableName: !Ref CollectionCentresTable }
+        - DynamoDBCrudPolicy: { TableName: !Ref DonationsTable }
+        - DynamoDBCrudPolicy: { TableName: !Ref InspectionsTable }
+        - DynamoDBCrudPolicy: { TableName: !Ref InventoryLotsTable }
+        - DynamoDBCrudPolicy: { TableName: !Ref InventoryMovementsTable }
+        - DynamoDBCrudPolicy: { TableName: !Ref AuditEventsTable }
+        - DynamoDBCrudPolicy: { TableName: !Ref NotificationsTable }
+        - SNSPublishMessagePolicy: { TopicName: !GetAtt ReliefNotificationsTopic.TopicName }
+
+  InventoryFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: !Sub winter-relief-inventory-${EnvironmentName}
+      Handler: inventoryHandler.handler
+      Events:
+        InventoryRoot:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref WinterReliefHttpApi
+            Path: /api/inventory
+            Method: GET
+            Auth: { Authorizer: CognitoJwtAuthorizer }
+        InventorySub:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref WinterReliefHttpApi
+            Path: /api/inventory/{proxy+}
+            Method: GET
+            Auth: { Authorizer: CognitoJwtAuthorizer }
+      Policies:
+        - DynamoDBReadPolicy: { TableName: !Ref UsersTable }
+        - DynamoDBReadPolicy: { TableName: !Ref OrganisationsTable }
+        - DynamoDBReadPolicy: { TableName: !Ref InventoryLotsTable }
+        - DynamoDBReadPolicy: { TableName: !Ref InventoryMovementsTable }
+
+  ShelterRequestsFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: !Sub winter-relief-shelter-requests-${EnvironmentName}
+      Handler: shelterRequestsHandler.handler
+      Events:
+        RequestsRoot:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref WinterReliefHttpApi
+            Path: /api/shelter-requests
+            Method: ANY
+            Auth: { Authorizer: CognitoJwtAuthorizer }
+        RequestsSub:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref WinterReliefHttpApi
+            Path: /api/shelter-requests/{proxy+}
+            Method: ANY
+            Auth: { Authorizer: CognitoJwtAuthorizer }
+      Policies:
+        - DynamoDBReadPolicy: { TableName: !Ref UsersTable }
+        - DynamoDBReadPolicy: { TableName: !Ref OrganisationsTable }
+        - DynamoDBCrudPolicy: { TableName: !Ref ShelterRequestsTable }
+        - DynamoDBCrudPolicy: { TableName: !Ref AuditEventsTable }
+        - DynamoDBCrudPolicy: { TableName: !Ref NotificationsTable }
+        - SNSPublishMessagePolicy: { TopicName: !GetAtt ReliefNotificationsTopic.TopicName }
+
+  AllocationsFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: !Sub winter-relief-allocations-${EnvironmentName}
+      Handler: allocationsHandler.handler
+      Events:
+        AllocationsRoot:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref WinterReliefHttpApi
+            Path: /api/allocations
+            Method: ANY
+            Auth: { Authorizer: CognitoJwtAuthorizer }
+        AllocationsSub:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref WinterReliefHttpApi
+            Path: /api/allocations/{proxy+}
+            Method: ANY
+            Auth: { Authorizer: CognitoJwtAuthorizer }
+        RedistributionsRoot:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref WinterReliefHttpApi
+            Path: /api/redistributions
+            Method: POST
+            Auth: { Authorizer: CognitoJwtAuthorizer }
+        RedistributionsSub:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref WinterReliefHttpApi
+            Path: /api/redistributions/{proxy+}
+            Method: ANY
+            Auth: { Authorizer: CognitoJwtAuthorizer }
+      Policies:
+        - DynamoDBReadPolicy: { TableName: !Ref UsersTable }
+        - DynamoDBReadPolicy: { TableName: !Ref OrganisationsTable }
+        - DynamoDBReadPolicy: { TableName: !Ref CollectionCentresTable }
+        - DynamoDBCrudPolicy: { TableName: !Ref InventoryLotsTable }
+        - DynamoDBCrudPolicy: { TableName: !Ref InventoryMovementsTable }
+        - DynamoDBCrudPolicy: { TableName: !Ref ShelterRequestsTable }
+        - DynamoDBCrudPolicy: { TableName: !Ref AllocationsTable }
+        - DynamoDBCrudPolicy: { TableName: !Ref RedistributionsTable }
+        - DynamoDBCrudPolicy: { TableName: !Ref VolunteerTasksTable }
+        - DynamoDBCrudPolicy: { TableName: !Ref IdempotencyTable }
+        - DynamoDBCrudPolicy: { TableName: !Ref AuditEventsTable }
+        - DynamoDBCrudPolicy: { TableName: !Ref NotificationsTable }
+        - SNSPublishMessagePolicy: { TopicName: !GetAtt ReliefNotificationsTopic.TopicName }
+
+  TransfersFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: !Sub winter-relief-transfers-${EnvironmentName}
+      Handler: transfersHandler.handler
+      Events:
+        OrgNetworkGet:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref WinterReliefHttpApi
+            Path: /api/organisation-network
+            Method: GET
+            Auth: { Authorizer: CognitoJwtAuthorizer }
+        TransfersRoot:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref WinterReliefHttpApi
+            Path: /api/transfers
+            Method: ANY
+            Auth: { Authorizer: CognitoJwtAuthorizer }
+        TransfersSub:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref WinterReliefHttpApi
+            Path: /api/transfers/{proxy+}
+            Method: ANY
+            Auth: { Authorizer: CognitoJwtAuthorizer }
+        LegacyTransfersRoot:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref WinterReliefHttpApi
+            Path: /api/organisation-transfers
+            Method: ANY
+            Auth: { Authorizer: CognitoJwtAuthorizer }
+        LegacyTransfersSub:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref WinterReliefHttpApi
+            Path: /api/organisation-transfers/{proxy+}
+            Method: ANY
+            Auth: { Authorizer: CognitoJwtAuthorizer }
+      Policies:
+        - DynamoDBReadPolicy: { TableName: !Ref UsersTable }
+        - DynamoDBReadPolicy: { TableName: !Ref OrganisationsTable }
+        - DynamoDBReadPolicy: { TableName: !Ref CollectionCentresTable }
+        - DynamoDBCrudPolicy: { TableName: !Ref InventoryLotsTable }
+        - DynamoDBCrudPolicy: { TableName: !Ref InventoryMovementsTable }
+        - DynamoDBCrudPolicy: { TableName: !Ref TransfersTable }
+        - DynamoDBCrudPolicy: { TableName: !Ref DiscrepanciesTable }
+        - DynamoDBCrudPolicy: { TableName: !Ref AuditEventsTable }
+        - DynamoDBCrudPolicy: { TableName: !Ref NotificationsTable }
+        - SNSPublishMessagePolicy: { TopicName: !GetAtt ReliefNotificationsTopic.TopicName }
+
+  VolunteerAndHandoverFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: !Sub winter-relief-volunteer-handover-${EnvironmentName}
+      Handler: volunteerAndHandoverHandler.handler
+      Events:
+        VolunteerTasksSub:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref WinterReliefHttpApi
+            Path: /api/volunteer/{proxy+}
+            Method: ANY
+            Auth: { Authorizer: CognitoJwtAuthorizer }
+        HandoversSub:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref WinterReliefHttpApi
+            Path: /api/handovers/{proxy+}
+            Method: ANY
+            Auth: { Authorizer: CognitoJwtAuthorizer }
+      Policies:
+        - DynamoDBReadPolicy: { TableName: !Ref UsersTable }
+        - DynamoDBReadPolicy: { TableName: !Ref OrganisationsTable }
+        - DynamoDBCrudPolicy: { TableName: !Ref InventoryLotsTable }
+        - DynamoDBCrudPolicy: { TableName: !Ref InventoryMovementsTable }
+        - DynamoDBCrudPolicy: { TableName: !Ref ShelterRequestsTable }
+        - DynamoDBCrudPolicy: { TableName: !Ref AllocationsTable }
+        - DynamoDBCrudPolicy: { TableName: !Ref VolunteerTasksTable }
+        - DynamoDBCrudPolicy: { TableName: !Ref HandoverEventsTable }
+        - DynamoDBCrudPolicy: { TableName: !Ref DiscrepanciesTable }
+        - DynamoDBCrudPolicy: { TableName: !Ref AuditEventsTable }
+        - DynamoDBCrudPolicy: { TableName: !Ref NotificationsTable }
+        - SNSPublishMessagePolicy: { TopicName: !GetAtt ReliefNotificationsTopic.TopicName }
+
+  AdminAndAuditFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: !Sub winter-relief-admin-audit-${EnvironmentName}
+      Handler: adminAndAuditHandler.handler
+      Events:
+        AdminRoutes:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref WinterReliefHttpApi
+            Path: /api/admin/{proxy+}
+            Method: ANY
+            Auth: { Authorizer: CognitoJwtAuthorizer }
+        OrgRoot:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref WinterReliefHttpApi
+            Path: /api/organisations
+            Method: ANY
+            Auth: { Authorizer: CognitoJwtAuthorizer }
+        OrgSub:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref WinterReliefHttpApi
+            Path: /api/organisations/{proxy+}
+            Method: ANY
+            Auth: { Authorizer: CognitoJwtAuthorizer }
+        CentresRoot:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref WinterReliefHttpApi
+            Path: /api/centres
+            Method: ANY
+            Auth: { Authorizer: CognitoJwtAuthorizer }
+        CentresSub:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref WinterReliefHttpApi
+            Path: /api/centres/{proxy+}
+            Method: GET
+            Auth: { Authorizer: CognitoJwtAuthorizer }
+        MapsSub:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref WinterReliefHttpApi
+            Path: /api/maps/{proxy+}
+            Method: GET
+            Auth: { Authorizer: CognitoJwtAuthorizer }
+        NotificationsRoot:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref WinterReliefHttpApi
+            Path: /api/notifications
+            Method: GET
+            Auth: { Authorizer: CognitoJwtAuthorizer }
+        NotificationsSub:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref WinterReliefHttpApi
+            Path: /api/notifications/{proxy+}
+            Method: PATCH
+            Auth: { Authorizer: CognitoJwtAuthorizer }
+        AnalyticsSub:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref WinterReliefHttpApi
+            Path: /api/analytics/{proxy+}
+            Method: GET
+            Auth: { Authorizer: CognitoJwtAuthorizer }
+        AuditRoot:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref WinterReliefHttpApi
+            Path: /api/audit-events
+            Method: GET
+            Auth: { Authorizer: CognitoJwtAuthorizer }
+      Policies:
+        - DynamoDBCrudPolicy: { TableName: !Ref UsersTable }
+        - DynamoDBCrudPolicy: { TableName: !Ref OrganisationsTable }
+        - DynamoDBCrudPolicy: { TableName: !Ref MembershipsTable }
+        - DynamoDBCrudPolicy: { TableName: !Ref CollectionCentresTable }
+        - DynamoDBCrudPolicy: { TableName: !Ref DonationsTable }
+        - DynamoDBCrudPolicy: { TableName: !Ref InspectionsTable }
+        - DynamoDBCrudPolicy: { TableName: !Ref InventoryLotsTable }
+        - DynamoDBCrudPolicy: { TableName: !Ref InventoryMovementsTable }
+        - DynamoDBCrudPolicy: { TableName: !Ref ShelterRequestsTable }
+        - DynamoDBCrudPolicy: { TableName: !Ref AllocationsTable }
+        - DynamoDBCrudPolicy: { TableName: !Ref RedistributionsTable }
+        - DynamoDBCrudPolicy: { TableName: !Ref VolunteerTasksTable }
+        - DynamoDBCrudPolicy: { TableName: !Ref HandoverEventsTable }
+        - DynamoDBCrudPolicy: { TableName: !Ref TransfersTable }
+        - DynamoDBCrudPolicy: { TableName: !Ref DiscrepanciesTable }
+        - DynamoDBCrudPolicy: { TableName: !Ref AuditEventsTable }
+        - DynamoDBCrudPolicy: { TableName: !Ref NotificationsTable }
+        - DynamoDBCrudPolicy: { TableName: !Ref IdempotencyTable }
+        - SNSPublishMessagePolicy: { TopicName: !GetAtt ReliefNotificationsTopic.TopicName }
+        - Statement:
+            - Effect: Allow
+              Action:
+                - cognito-idp:AdminGetUser
+                - cognito-idp:AdminCreateUser
+                - cognito-idp:AdminUpdateUserAttributes
+                - cognito-idp:AdminSetUserPassword
+              Resource: !GetAtt WinterReliefUserPool.Arn
+
+  UploadsFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: !Sub winter-relief-uploads-${EnvironmentName}
+      Handler: uploadsHandler.handler
+      Events:
+        UploadsSub:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref WinterReliefHttpApi
+            Path: /api/uploads/{proxy+}
+            Method: ANY
+            Auth: { Authorizer: CognitoJwtAuthorizer }
+      Policies:
+        - DynamoDBReadPolicy: { TableName: !Ref UsersTable }
+        - DynamoDBReadPolicy: { TableName: !Ref DonationsTable }
+        - S3CrudPolicy: { BucketName: !Ref DonationMediaBucket }
+
+  # =========================================================================
+  # Amazon DynamoDB Persistent Tables (18 Collections, GSIs & TTL)
+  # =========================================================================
+  UsersTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Sub winter-relief-${EnvironmentName}-users
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - { AttributeName: userId, AttributeType: S }
+        - { AttributeName: email, AttributeType: S }
+      KeySchema: [{ AttributeName: userId, KeyType: HASH }]
+      GlobalSecondaryIndexes:
+        - IndexName: EmailIndex
+          KeySchema: [{ AttributeName: email, KeyType: HASH }]
+          Projection: { ProjectionType: ALL }
+
+  OrganisationsTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Sub winter-relief-${EnvironmentName}-organisations
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - { AttributeName: organisationId, AttributeType: S }
+        - { AttributeName: verificationStatus, AttributeType: S }
+      KeySchema: [{ AttributeName: organisationId, KeyType: HASH }]
+      GlobalSecondaryIndexes:
+        - IndexName: VerificationStatusIndex
+          KeySchema: [{ AttributeName: verificationStatus, KeyType: HASH }]
+          Projection: { ProjectionType: ALL }
+
+  MembershipsTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Sub winter-relief-${EnvironmentName}-memberships
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - { AttributeName: membershipId, AttributeType: S }
+      KeySchema: [{ AttributeName: membershipId, KeyType: HASH }]
+
+  CollectionCentresTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Sub winter-relief-${EnvironmentName}-centres
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - { AttributeName: centreId, AttributeType: S }
+      KeySchema: [{ AttributeName: centreId, KeyType: HASH }]
+
+  DonationsTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Sub winter-relief-${EnvironmentName}-donations
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - { AttributeName: donationId, AttributeType: S }
+        - { AttributeName: donorUserId, AttributeType: S }
+        - { AttributeName: targetOrganisationId, AttributeType: S }
+      KeySchema: [{ AttributeName: donationId, KeyType: HASH }]
+      GlobalSecondaryIndexes:
+        - IndexName: DonorIndex
+          KeySchema: [{ AttributeName: donorUserId, KeyType: HASH }]
+          Projection: { ProjectionType: ALL }
+        - IndexName: CentreOrgIndex
+          KeySchema: [{ AttributeName: targetOrganisationId, KeyType: HASH }]
+          Projection: { ProjectionType: ALL }
+
+  InspectionsTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Sub winter-relief-${EnvironmentName}-inspections
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - { AttributeName: inspectionId, AttributeType: S }
+      KeySchema: [{ AttributeName: inspectionId, KeyType: HASH }]
+
+  InventoryLotsTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Sub winter-relief-${EnvironmentName}-inventory-lots
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - { AttributeName: lotId, AttributeType: S }
+        - { AttributeName: organisationId, AttributeType: S }
+        - { AttributeName: itemCategory, AttributeType: S }
+      KeySchema: [{ AttributeName: lotId, KeyType: HASH }]
+      GlobalSecondaryIndexes:
+        - IndexName: OrgCategoryIndex
+          KeySchema:
+            - { AttributeName: organisationId, KeyType: HASH }
+            - { AttributeName: itemCategory, KeyType: RANGE }
+          Projection: { ProjectionType: ALL }
+
+  InventoryMovementsTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Sub winter-relief-${EnvironmentName}-inventory-movements
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - { AttributeName: movementId, AttributeType: S }
+        - { AttributeName: lotId, AttributeType: S }
+      KeySchema: [{ AttributeName: movementId, KeyType: HASH }]
+      GlobalSecondaryIndexes:
+        - IndexName: LotIndex
+          KeySchema: [{ AttributeName: lotId, KeyType: HASH }]
+          Projection: { ProjectionType: ALL }
+
+  ShelterRequestsTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Sub winter-relief-${EnvironmentName}-shelter-requests
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - { AttributeName: requestId, AttributeType: S }
+        - { AttributeName: shelterOrganisationId, AttributeType: S }
+      KeySchema: [{ AttributeName: requestId, KeyType: HASH }]
+      GlobalSecondaryIndexes:
+        - IndexName: ShelterOrgIndex
+          KeySchema: [{ AttributeName: shelterOrganisationId, KeyType: HASH }]
+          Projection: { ProjectionType: ALL }
+
+  AllocationsTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Sub winter-relief-${EnvironmentName}-allocations
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - { AttributeName: allocationId, AttributeType: S }
+        - { AttributeName: requestId, AttributeType: S }
+      KeySchema: [{ AttributeName: allocationId, KeyType: HASH }]
+      GlobalSecondaryIndexes:
+        - IndexName: RequestIndex
+          KeySchema: [{ AttributeName: requestId, KeyType: HASH }]
+          Projection: { ProjectionType: ALL }
+
+  RedistributionsTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Sub winter-relief-${EnvironmentName}-redistributions
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - { AttributeName: recommendationId, AttributeType: S }
+      KeySchema: [{ AttributeName: recommendationId, KeyType: HASH }]
+
+  VolunteerTasksTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Sub winter-relief-${EnvironmentName}-volunteer-tasks
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - { AttributeName: taskId, AttributeType: S }
+        - { AttributeName: status, AttributeType: S }
+      KeySchema: [{ AttributeName: taskId, KeyType: HASH }]
+      GlobalSecondaryIndexes:
+        - IndexName: StatusIndex
+          KeySchema: [{ AttributeName: status, KeyType: HASH }]
+          Projection: { ProjectionType: ALL }
+
+  HandoverEventsTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Sub winter-relief-${EnvironmentName}-handover-events
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - { AttributeName: handoverId, AttributeType: S }
+      KeySchema: [{ AttributeName: handoverId, KeyType: HASH }]
+
+  TransfersTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Sub winter-relief-${EnvironmentName}-transfers
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - { AttributeName: transferId, AttributeType: S }
+        - { AttributeName: sourceOrganisationId, AttributeType: S }
+      KeySchema: [{ AttributeName: transferId, KeyType: HASH }]
+      GlobalSecondaryIndexes:
+        - IndexName: SourceOrgIndex
+          KeySchema: [{ AttributeName: sourceOrganisationId, KeyType: HASH }]
+          Projection: { ProjectionType: ALL }
+
+  DiscrepanciesTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Sub winter-relief-${EnvironmentName}-discrepancies
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - { AttributeName: discrepancyId, AttributeType: S }
+      KeySchema: [{ AttributeName: discrepancyId, KeyType: HASH }]
+
+  AuditEventsTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Sub winter-relief-${EnvironmentName}-audit-events
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - { AttributeName: auditId, AttributeType: S }
+        - { AttributeName: entityId, AttributeType: S }
+      KeySchema: [{ AttributeName: auditId, KeyType: HASH }]
+      GlobalSecondaryIndexes:
+        - IndexName: EntityIndex
+          KeySchema: [{ AttributeName: entityId, KeyType: HASH }]
+          Projection: { ProjectionType: ALL }
+
+  NotificationsTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Sub winter-relief-${EnvironmentName}-notifications
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - { AttributeName: notificationId, AttributeType: S }
+      KeySchema: [{ AttributeName: notificationId, KeyType: HASH }]
+
+  IdempotencyTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Sub winter-relief-${EnvironmentName}-idempotency
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - { AttributeName: idempotencyKey, AttributeType: S }
+      KeySchema: [{ AttributeName: idempotencyKey, KeyType: HASH }]
+      TimeToLiveSpecification:
+        AttributeName: expiresAtEpoch
+        Enabled: true
+
+  # =========================================================================
+  # Private Amazon S3 Bucket for Donation Photos
+  # =========================================================================
+  DonationMediaBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      BucketName: !Sub winter-relief-media-${EnvironmentName}-${AWS::AccountId}
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault:
+              SSEAlgorithm: AES256
+      CorsConfiguration:
+        CorsRules:
+          - AllowedOrigins:
+              - !Ref AppOriginUrl
+            AllowedMethods: [PUT, GET, HEAD]
+            AllowedHeaders: ['*']
+            MaxAge: 3000
+
+  # =========================================================================
+  # Amazon SNS Topic for Relief Notifications & Alarms
+  # =========================================================================
+  ReliefNotificationsTopic:
+    Type: AWS::SNS::Topic
+    Properties:
+      TopicName: !Sub winter-relief-notifications-${EnvironmentName}
+
+  # =========================================================================
+  # Amazon CloudWatch Log Groups, Metric Filters & Operational Alarms
+  # =========================================================================
+  AuthProfileLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub /aws/lambda/winter-relief-auth-profile-${EnvironmentName}
+      RetentionInDays: 90
+
+  DonationsLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub /aws/lambda/winter-relief-donations-${EnvironmentName}
+      RetentionInDays: 90
+
+  InventoryLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub /aws/lambda/winter-relief-inventory-${EnvironmentName}
+      RetentionInDays: 90
+
+  ShelterRequestsLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub /aws/lambda/winter-relief-shelter-requests-${EnvironmentName}
+      RetentionInDays: 90
+
+  AllocationsLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub /aws/lambda/winter-relief-allocations-${EnvironmentName}
+      RetentionInDays: 90
+
+  TransfersLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub /aws/lambda/winter-relief-transfers-${EnvironmentName}
+      RetentionInDays: 90
+
+  VolunteerHandoverLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub /aws/lambda/winter-relief-volunteer-handover-${EnvironmentName}
+      RetentionInDays: 90
+
+  AdminAuditLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub /aws/lambda/winter-relief-admin-audit-${EnvironmentName}
+      RetentionInDays: 90
+
+  UploadsLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub /aws/lambda/winter-relief-uploads-${EnvironmentName}
+      RetentionInDays: 90
+
+  AuthFailureMetricFilter:
+    Type: AWS::Logs::MetricFilter
+    Properties:
+      LogGroupName: !Ref AuthProfileLogGroup
+      FilterPattern: '{ $.metricEvent = "AUTH_FAILURE" }'
+      MetricTransformations:
+        - MetricNamespace: WinterRelief/Operations
+          MetricName: AuthFailures
+          MetricValue: '1'
+
+  ReservationFailureMetricFilter:
+    Type: AWS::Logs::MetricFilter
+    Properties:
+      LogGroupName: !Ref AllocationsLogGroup
+      FilterPattern: '{ $.metricEvent = "INVENTORY_RESERVATION_FAILURE" }'
+      MetricTransformations:
+        - MetricNamespace: WinterRelief/Operations
+          MetricName: InventoryReservationFailures
+          MetricValue: '1'
+
+  TransferFailureMetricFilter:
+    Type: AWS::Logs::MetricFilter
+    Properties:
+      LogGroupName: !Ref TransfersLogGroup
+      FilterPattern: '{ $.metricEvent = "TRANSFER_FAILURE" }'
+      MetricTransformations:
+        - MetricNamespace: WinterRelief/Operations
+          MetricName: TransferFailures
+          MetricValue: '1'
+
+  HandoverFailureMetricFilter:
+    Type: AWS::Logs::MetricFilter
+    Properties:
+      LogGroupName: !Ref VolunteerHandoverLogGroup
+      FilterPattern: '{ $.metricEvent = "HANDOVER_VERIFICATION_FAILURE" }'
+      MetricTransformations:
+        - MetricNamespace: WinterRelief/Operations
+          MetricName: HandoverFailures
+          MetricValue: '1'
+
+  Api5xxAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: !Sub winter-relief-api-5xx-${EnvironmentName}
+      Namespace: AWS/ApiGateway
+      MetricName: 5xx
+      Dimensions:
+        - Name: ApiId
+          Value: !Ref WinterReliefHttpApi
+      Statistic: Sum
+      Period: 300
+      EvaluationPeriods: 1
+      Threshold: 5
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      AlarmActions: [!Ref ReliefNotificationsTopic]
+
+  AuthFailureSpikeAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: !Sub winter-relief-auth-failures-${EnvironmentName}
+      Namespace: WinterRelief/Operations
+      MetricName: AuthFailures
+      Statistic: Sum
+      Period: 300
+      EvaluationPeriods: 1
+      Threshold: 15
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      AlarmActions: [!Ref ReliefNotificationsTopic]
+
+Outputs:
+  ApiEndpointUrl:
+    Value: !Sub https://${WinterReliefHttpApi}.execute-api.${AWS::Region}.amazonaws.com/${EnvironmentName}
+  UserPoolId:
+    Value: !Ref WinterReliefUserPool
+  UserPoolClientId:
+    Value: !Ref WinterReliefUserPoolClient
+  MediaBucketName:
+    Value: !Ref DonationMediaBucket
+  NotificationsTopicArn:
+    Value: !Ref ReliefNotificationsTopic
